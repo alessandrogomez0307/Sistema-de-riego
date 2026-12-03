@@ -1,0 +1,2726 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#08120d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>FloraAI · Sistema de Riego Inteligente</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #07110c;
+      --glass: rgba(10, 21, 16, 0.78);
+      --glass-strong: rgba(8, 17, 13, 0.92);
+      --glass-cover: rgba(8, 18, 13, 0.56);
+      --border: rgba(167, 243, 208, 0.16);
+      --border-strong: rgba(110, 231, 183, 0.34);
+      --text: #f8fafc;
+      --text-soft: #d1fae5;
+      --text-body: #cbd5e1;
+      --muted: #94a89d;
+      --emerald: #10b981;
+      --emerald-light: #34d399;
+      --emerald-glow: rgba(16, 185, 129, 0.36);
+      --water: #38bdf8;
+      --water-deep: #0284c7;
+      --water-glow: rgba(56, 189, 248, 0.38);
+      --amber: #f59e0b;
+      --radius-xl: 26px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.52);
+
+      /* Dynamic scroll-driven variables */
+      --scroll-blur: 0px;
+      --scroll-dim: 0;
+      --scroll-scale: 1.02;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-base);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    body {
+      background: transparent;
+    }
+
+    /* ===== PROGRESSIVE SCROLL-BLUR BACKGROUND ===== */
+    .bg-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: var(--bg-base);
+    }
+
+    .bg-backdrop {
+      position: absolute;
+      inset: 0;
+      background-image: url('./bg-plants.jpg?v=2');
+      background-size: cover;
+      background-position: center 45%;
+      background-repeat: no-repeat;
+      transform: scale(var(--scroll-scale));
+      filter: blur(var(--scroll-blur)) saturate(1.08);
+      will-change: filter, transform;
+      transition: filter 0.08s linear, transform 0.12s ease-out;
+    }
+
+    /* Directional editorial scrim: protects cover typography on the left while keeping plants crisp & bright */
+    .bg-cover-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        linear-gradient(98deg, rgba(5, 14, 10, 0.80) 0%, rgba(5, 14, 10, 0.56) 46%, rgba(5, 14, 10, 0.18) 100%),
+        linear-gradient(180deg, rgba(5, 13, 9, 0.46) 0%, rgba(6, 15, 11, 0.08) 42%, rgba(6, 15, 11, 0.72) 90%, rgba(6, 15, 11, 0.92) 100%);
+    }
+
+    /* Progressive darkening veil as user scrolls down into the dark workspace */
+    .bg-scroll-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 20%, rgba(16, 185, 129, 0.12), transparent 50%),
+        rgba(5, 13, 10, 0.76);
+      opacity: var(--scroll-dim);
+      will-change: opacity;
+    }
+
+    /* ===== FLOATING TEMPLATE NAVBAR ===== */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: max(14px, env(safe-area-inset-top)) clamp(16px, 4.5vw, 44px) 14px;
+      background: linear-gradient(180deg, rgba(5, 13, 9, 0.58), rgba(5, 13, 9, 0));
+      border-bottom: 1px solid transparent;
+      transition: background 0.3s ease, backdrop-filter 0.3s ease, border-color 0.3s ease, padding 0.3s ease;
+    }
+
+    .topbar.scrolled {
+      background: rgba(7, 16, 12, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom-color: rgba(167, 243, 208, 0.12);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: rgba(10, 25, 19, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-name {
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-tag {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #a7f3d0;
+      opacity: 0.85;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-links a {
+      color: rgba(248, 250, 252, 0.86);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      transition: color 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--emerald-light);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* ===== BUTTONS ===== */
+    button, .btn-link {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      text-decoration: none;
+      transition: transform 0.18s ease, background 0.22s ease, box-shadow 0.22s ease, opacity 0.2s ease, border-color 0.22s ease;
+    }
+
+    button:focus-visible, .btn-link:focus-visible {
+      outline: 2px solid var(--emerald-light);
+      outline-offset: 2px;
+    }
+
+    button:active:not(:disabled), .btn-link:active {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 15px;
+      border-radius: 999px;
+      background: rgba(10, 24, 18, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .btn-pill:hover {
+      background: rgba(16, 38, 29, 0.92);
+      border-color: var(--emerald-light);
+    }
+
+    .btn-icon {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: rgba(10, 24, 18, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-icon:hover {
+      border-color: var(--border-strong);
+      background: rgba(16, 38, 29, 0.92);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      flex-shrink: 0;
+    }
+
+    .status-dot.online {
+      background: var(--emerald-light);
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+      animation: pulseDot 2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+      70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 48px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--emerald-light), var(--emerald));
+      color: #041b11;
+      font-size: 0.94rem;
+      font-weight: 700;
+      box-shadow: 0 12px 28px var(--emerald-glow);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.06);
+      box-shadow: 0 14px 34px rgba(16, 185, 129, 0.48);
+    }
+
+    .btn-water {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 48px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #7dd3fc, var(--water), var(--water-deep));
+      color: #031826;
+      font-size: 0.94rem;
+      font-weight: 700;
+      box-shadow: 0 12px 28px var(--water-glow);
+    }
+
+    .btn-water:hover:not(:disabled) {
+      filter: brightness(1.07);
+      box-shadow: 0 14px 34px rgba(56, 189, 248, 0.5);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 11px 20px;
+      border-radius: 999px;
+      background: rgba(11, 25, 19, 0.68);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(18, 40, 30, 0.85);
+      border-color: var(--border-strong);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text-body);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    /* ===== FULL-VIEWPORT EDITORIAL COVER ("PORTADA") ===== */
+    .cover-hero {
+      position: relative;
+      z-index: 5;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(96px, 14vh, 130px) clamp(16px, 5vw, 56px) clamp(24px, 4vh, 40px);
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    .cover-center {
+      margin: auto 0;
+      max-width: 680px;
+      padding: 12px 0;
+      animation: coverReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes coverReveal {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .cover-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(110, 231, 183, 0.34);
+      color: #a7f3d0;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .cover-title {
+      margin: 0;
+      font-size: clamp(2.5rem, 6.4vw, 4.5rem);
+      font-weight: 800;
+      line-height: 1.03;
+      letter-spacing: -0.03em;
+      text-shadow: 0 6px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .cover-title em {
+      display: block;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-weight: 600;
+      font-size: clamp(1.75rem, 4.4vw, 3.1rem);
+      color: #a7f3d0;
+      letter-spacing: -0.01em;
+      margin-top: 6px;
+    }
+
+    .cover-lead {
+      margin: 18px 0 26px;
+      max-width: 560px;
+      font-size: clamp(0.96rem, 1.8vw, 1.1rem);
+      color: rgba(241, 245, 249, 0.9);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .cover-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* Bottom template feature strip on the cover */
+    .cover-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-top: 32px;
+    }
+
+    .cover-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(170px, 230px));
+      gap: 12px;
+      flex: 1;
+    }
+
+    .pillar-card {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(8, 18, 13, 0.62);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+    }
+
+    .pillar-num {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--emerald-light);
+      margin-bottom: 3px;
+    }
+
+    .pillar-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .pillar-sub {
+      font-size: 0.76rem;
+      color: rgba(226, 232, 240, 0.74);
+      margin-top: 2px;
+    }
+
+    .scroll-cue {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: rgba(241, 245, 249, 0.86);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: rgba(8, 18, 13, 0.6);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .scroll-cue svg {
+      animation: bounceDown 1.8s ease-in-out infinite;
+    }
+
+    @keyframes bounceDown {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(4px); }
+    }
+
+    /* ===== TEMPLATE WORKSPACE SECTIONS BELOW ===== */
+    .workspace-wrap {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: clamp(36px, 7vh, 72px) clamp(16px, 4vw, 28px) max(56px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+
+    .section-heading {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .section-index {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--emerald-light);
+      margin-bottom: 6px;
+    }
+
+    .section-heading h2 {
+      margin: 0 0 6px;
+      font-size: clamp(1.45rem, 3.6vw, 2.05rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .section-heading p {
+      margin: 0 auto;
+      max-width: 500px;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .studio-card {
+      background: var(--glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: clamp(20px, 4vw, 34px);
+      box-shadow: var(--shadow-card);
+    }
+
+    .studio-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .studio-hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .qr-box {
+      width: 210px;
+      height: 210px;
+      margin: 4px auto 16px;
+      padding: 12px;
+      border-radius: 18px;
+      background: #ffffff;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      display: grid;
+      place-items: center;
+    }
+
+    .qr-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .qr-url-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      margin-top: 6px;
+    }
+
+    .qr-url-row input {
+      flex: 1;
+      font-size: 0.84rem;
+    }
+
+    /* ===== CAMERA / PHOTO CAPTURE ZONE ===== */
+    .capture-zone {
+      position: relative;
+      border: 1.5px dashed rgba(110, 231, 183, 0.34);
+      border-radius: var(--radius-lg);
+      background: rgba(5, 13, 10, 0.58);
+      min-height: 270px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px;
+      text-align: center;
+      transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+      overflow: hidden;
+    }
+
+    .capture-zone.dragover {
+      border-color: var(--emerald-light);
+      background: rgba(16, 185, 129, 0.12);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.16);
+    }
+
+    .capture-zone.has-image {
+      padding: 0;
+      border-style: solid;
+      border-color: var(--border-strong);
+      min-height: 300px;
+    }
+
+    .capture-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .capture-icon-ring {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.24), rgba(16, 185, 129, 0.04));
+      border: 1px solid rgba(52, 211, 153, 0.32);
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+      color: var(--emerald-light);
+    }
+
+    .capture-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+
+    .capture-sub {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin: 0 0 20px;
+      max-width: 370px;
+    }
+
+    .capture-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+
+    .preview-container {
+      display: none;
+      position: relative;
+      width: 100%;
+      height: 330px;
+      background: #040a08;
+    }
+
+    .capture-zone.has-image .capture-empty {
+      display: none;
+    }
+
+    .capture-zone.has-image .preview-container {
+      display: block;
+    }
+
+    #previewImg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .preview-overlay-actions {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 8px;
+      z-index: 4;
+    }
+
+    .preview-chip {
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(5, 14, 10, 0.8);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .preview-chip:hover {
+      background: rgba(16, 36, 28, 0.94);
+    }
+
+    .scan-line {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, transparent, var(--emerald-light), var(--water), transparent);
+      box-shadow: 0 0 18px var(--emerald-light), 0 0 32px var(--water);
+      z-index: 3;
+      animation: scanSweep 1.6s ease-in-out infinite;
+    }
+
+    .preview-container.scanning .scan-line {
+      display: block;
+    }
+
+    .preview-container.scanning::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.12), rgba(56, 189, 248, 0.14));
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    @keyframes scanSweep {
+      0% { top: 4%; opacity: 0.7; }
+      50% { top: 92%; opacity: 1; }
+      100% { top: 4%; opacity: 0.7; }
+    }
+
+    .hero-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    /* ===== INLINE NOTICE ===== */
+    .inline-notice {
+      display: none;
+      margin-top: 16px;
+      padding: 15px 18px;
+      border-radius: var(--radius-md);
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.34);
+      color: #fde68a;
+      font-size: 0.88rem;
+    }
+
+    .inline-notice.show {
+      display: block;
+      animation: fadeSlideUp 0.3s ease;
+    }
+
+    .inline-notice-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* ===== AI DIAGNOSIS & WATERING DECISION CARD ===== */
+    .diagnosis-panel {
+      display: none;
+      margin-top: 22px;
+      padding: 22px;
+      border-radius: var(--radius-lg);
+      background: rgba(5, 14, 11, 0.82);
+      border: 1px solid var(--border-strong);
+      animation: fadeSlideUp 0.35s ease;
+    }
+
+    .diagnosis-panel.show {
+      display: block;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .diag-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .diag-name {
+      margin: 0;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--emerald-light);
+    }
+
+    .diag-sci {
+      font-size: 0.86rem;
+      font-style: italic;
+      color: var(--muted);
+    }
+
+    .diag-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .metric-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--text-body);
+    }
+
+    .metric-chip strong {
+      color: var(--text);
+    }
+
+    .diag-advice {
+      margin: 0 0 16px;
+      font-size: 0.92rem;
+      color: var(--text-body);
+      line-height: 1.55;
+    }
+
+    .decision-box {
+      padding: 15px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(16, 185, 129, 0.08));
+      margin-bottom: 14px;
+    }
+
+    .decision-box.ok {
+      border-color: rgba(52, 211, 153, 0.32);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(6, 20, 15, 0.5));
+    }
+
+    .decision-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+      margin-bottom: 4px;
+    }
+
+    .decision-desc {
+      font-size: 0.84rem;
+      color: var(--text-body);
+      margin: 0;
+    }
+
+    .decision-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .decision-actions > button {
+      flex: 1;
+      min-width: 170px;
+    }
+
+    /* ===== HISTORY ACCORDION SECTION BELOW ===== */
+    .history-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .history-toggle-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 22px;
+      border-radius: var(--radius-xl);
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-card);
+    }
+
+    .history-toggle-btn:hover {
+      border-color: var(--border-strong);
+      background: rgba(14, 30, 23, 0.86);
+    }
+
+    .history-toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .count-badge {
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.18);
+      color: var(--emerald-light);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+    }
+
+    .chevron {
+      transition: transform 0.28s ease;
+      color: var(--muted);
+    }
+
+    .history-toggle-btn[aria-expanded="true"] .chevron {
+      transform: rotate(180deg);
+      color: var(--emerald-light);
+    }
+
+    .history-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+      opacity: 0;
+    }
+
+    .history-collapse.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .history-collapse-inner {
+      overflow: hidden;
+    }
+
+    .history-card {
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .history-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .history-toolbar span {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .history-toolbar-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .scroll-table {
+      max-height: 300px;
+      overflow-y: auto;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(4, 11, 8, 0.62);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 13px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: rgba(8, 19, 14, 0.96);
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .empty-history {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    /* ===== MINIMAL TEMPLATE FOOTER ===== */
+    .site-footer {
+      position: relative;
+      z-index: 5;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 18px clamp(16px, 4vw, 28px) max(32px, env(safe-area-inset-bottom));
+      border-top: 1px solid rgba(167, 243, 208, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .site-footer a {
+      color: var(--text-body);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .site-footer a:hover {
+      color: var(--emerald-light);
+    }
+
+    /* ===== SLIDE-OUT MONITORING SIDEBAR DRAWER ===== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 8, 6, 0.68);
+      backdrop-filter: blur(5px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sidebar-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+      width: min(390px, 92vw);
+      background: var(--glass-strong);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border-left: 1px solid var(--border-strong);
+      box-shadow: -20px 0 60px rgba(0, 0, 0, 0.55);
+      transform: translateX(105%);
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      padding: max(18px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+
+    .sidebar-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .drawer-header h3 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      margin-bottom: 16px;
+      width: fit-content;
+    }
+
+    .conn-pill.ok {
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--emerald-light);
+      border-color: rgba(52, 211, 153, 0.3);
+    }
+
+    .gauge-card {
+      background: rgba(5, 13, 10, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .gauge-ring-wrap {
+      position: relative;
+      width: 154px;
+      height: 154px;
+      margin: 0 auto 10px;
+    }
+
+    .gauge-svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .gauge-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.08);
+      stroke-width: 11;
+    }
+
+    .gauge-progress {
+      fill: none;
+      stroke: url(#gaugeGrad);
+      stroke-width: 11;
+      stroke-linecap: round;
+      stroke-dasharray: 377;
+      stroke-dashoffset: 377;
+      transition: stroke-dashoffset 0.65s ease;
+    }
+
+    .gauge-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gauge-value {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--emerald-light);
+      line-height: 1;
+    }
+
+    .gauge-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .adc-readout {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .stat-tile {
+      background: rgba(5, 13, 10, 0.62);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-tile-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-tile-val {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .drawer-section-title {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 4px 0 10px;
+      font-weight: 700;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="number"] {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(4, 11, 8, 0.82);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input:focus {
+      border-color: var(--emerald-light);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+    }
+
+    .drawer-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .drawer-footer-link {
+      margin-top: auto;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* ===== SETTINGS MODAL ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(2, 8, 6, 0.76);
+      backdrop-filter: blur(8px);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(440px, 100%);
+      background: var(--glass-strong);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.25s ease;
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+
+    .modal-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 0 0 16px;
+    }
+
+    .field-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    /* ===== WATERING ANIMATION OVERLAY ===== */
+    .water-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(6, 36, 48, 0.86), rgba(4, 13, 12, 0.94));
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      overflow: hidden;
+    }
+
+    .water-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .rain-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .drop {
+      position: absolute;
+      top: -40px;
+      width: 3px;
+      height: 24px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0), rgba(125, 211, 252, 0.95));
+      filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.8));
+      animation: rainFall linear infinite;
+    }
+
+    @keyframes rainFall {
+      0% { transform: translateY(-40px); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 0.95; }
+      100% { transform: translateY(108vh); opacity: 0; }
+    }
+
+    .water-stage {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      max-width: 340px;
+      width: 90%;
+    }
+
+    .water-visual {
+      position: relative;
+      width: 170px;
+      height: 170px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 18px;
+    }
+
+    .ripple-ring {
+      position: absolute;
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      border: 2px solid rgba(56, 189, 248, 0.65);
+      animation: waterRipple 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    .ripple-ring:nth-child(2) { animation-delay: 0.65s; }
+    .ripple-ring:nth-child(3) { animation-delay: 1.3s; }
+
+    @keyframes waterRipple {
+      0% { transform: scale(0.7); opacity: 0.9; }
+      100% { transform: scale(2.15); opacity: 0; }
+    }
+
+    .sprout-core {
+      position: relative;
+      z-index: 2;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, rgba(14, 165, 233, 0.26), rgba(16, 185, 129, 0.28));
+      border: 1.5px solid rgba(125, 211, 252, 0.55);
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.35), inset 0 0 24px rgba(16, 185, 129, 0.2);
+      display: grid;
+      place-items: center;
+      animation: gentleBob 1.6s ease-in-out infinite;
+    }
+
+    @keyframes gentleBob {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-5px) scale(1.04); }
+    }
+
+    .mini-drops {
+      position: absolute;
+      top: -12px;
+      display: flex;
+      gap: 14px;
+      z-index: 3;
+    }
+
+    .mini-drop {
+      width: 8px;
+      height: 12px;
+      background: var(--water);
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      box-shadow: 0 0 10px var(--water);
+      animation: dropletBounce 0.9s ease-in infinite;
+    }
+
+    .mini-drop:nth-child(2) { animation-delay: 0.28s; }
+    .mini-drop:nth-child(3) { animation-delay: 0.55s; }
+
+    @keyframes dropletBounce {
+      0% { transform: translateY(-14px) scale(0.6); opacity: 0; }
+      30% { opacity: 1; }
+      100% { transform: translateY(34px) scale(1); opacity: 0; }
+    }
+
+    .water-title {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #e0f2fe;
+    }
+
+    .water-sub {
+      margin: 0 0 18px;
+      font-size: 0.9rem;
+      color: #93c5fd;
+    }
+
+    .water-progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .water-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--water), var(--emerald-light));
+      box-shadow: 0 0 12px var(--water);
+      transition: width linear;
+    }
+
+    /* ===== TOAST NOTIFICATION ===== */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      z-index: 120;
+      transform: translate(-50%, 24px);
+      opacity: 0;
+      pointer-events: none;
+      background: rgba(10, 24, 19, 0.94);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* ===== RESPONSIVE / MOBILE TUNING ===== */
+    @media (max-width: 860px) {
+      .nav-links {
+        display: none;
+      }
+
+      .cover-pillars {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .brand-tag {
+        display: none;
+      }
+
+      .cover-hero {
+        padding-top: 86px;
+        padding-bottom: 24px;
+      }
+
+      .cover-cta-row > a,
+      .cover-cta-row > button {
+        width: 100%;
+      }
+
+      .scroll-cue {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .hero-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .capture-buttons {
+        flex-direction: column;
+      }
+
+      .capture-buttons > button {
+        width: 100%;
+      }
+
+      .preview-container {
+        height: 250px;
+      }
+
+      .decision-actions > button {
+        width: 100%;
+        min-width: 0;
+      }
+
+      /* Stacked history cards on mobile */
+      table thead {
+        display: none;
+      }
+
+      table, tbody, tr, td {
+        display: block;
+        width: 100%;
+      }
+
+      tbody tr {
+        padding: 10px 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      tbody td {
+        padding: 3px 0;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 0.83rem;
+      }
+
+      tbody td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-weight: 600;
+        flex-shrink: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fixed Plant Background with Progressive Scroll Blur -->
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-backdrop"></div>
+  </div>
+  <div class="bg-cover-scrim" aria-hidden="true"></div>
+  <div class="bg-scroll-veil" aria-hidden="true"></div>
+
+  <!-- Floating Editorial Navbar -->
+  <header id="topbar" class="topbar">
+    <a href="#inicio" class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">FloraAI</span>
+        <span class="brand-tag">Botánica Inteligente</span>
+      </div>
+    </a>
+
+    <nav class="nav-links" aria-label="Secciones principales">
+      <a href="#inicio">Portada</a>
+      <a href="#diagnostico">Diagnóstico</a>
+      <a href="#historial">Bitácora</a>
+    </nav>
+
+    <div class="topbar-actions">
+      <button id="btnOpenMonitor" class="btn-pill" type="button" onclick="abrirSidebar()" aria-label="Abrir monitoreo en tiempo real">
+        <span id="topStatusDot" class="status-dot"></span>
+        <span>Monitoreo</span>
+      </button>
+      <button id="btnOpenSettings" class="btn-icon" type="button" onclick="abrirAjustes()" title="Ajustes de conexión" aria-label="Ajustes de conexión">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- SECTION 00: FULL-VIEWPORT EDITORIAL COVER ("PORTADA") -->
+  <section id="inicio" class="cover-hero">
+    <div class="cover-center">
+      <h1 class="cover-title">
+        FloraAI
+        <em>Cuidado vivo para cada planta</em>
+      </h1>
+      <p class="cover-lead">
+        Toma una fotografía de tu maceta para identificar la especie con visión artificial, calcular su humedad óptima y activar el riego exacto en segundos.
+      </p>
+      <div class="cover-cta-row">
+        <a href="#diagnostico" class="btn-primary btn-link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+            <circle cx="12" cy="13" r="3"/>
+          </svg>
+          Diagnosticar mi Planta
+        </a>
+        <button type="button" class="btn-secondary" onclick="abrirSidebar()">
+          Ver Monitoreo en Vivo
+        </button>
+      </div>
+    </div>
+
+    <div class="cover-bottom">
+      <div class="cover-pillars">
+        <div class="pillar-card">
+          <div class="pillar-num">01 · Visión IA</div>
+          <div class="pillar-title">Reconocimiento Botánico</div>
+          <div class="pillar-sub">Detecta la especie desde tu cámara o galería</div>
+        </div>
+        <div class="pillar-card">
+          <div class="pillar-num">02 · Decisión</div>
+          <div class="pillar-title">Cálculo de Hidratación</div>
+          <div class="pillar-sub">Ajusta umbral y pulso según cada sustrato</div>
+        </div>
+        <div class="pillar-card">
+          <div class="pillar-num">03 · Control IoT</div>
+          <div class="pillar-title">Riego Automatizado</div>
+          <div class="pillar-sub">Sincronización directa con tu módulo ESP32</div>
+        </div>
+      </div>
+
+      <a href="#diagnostico" class="scroll-cue">
+        <span>Desliza para comenzar</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m6 9 6 6 6-6"/>
+        </svg>
+      </a>
+    </div>
+  </section>
+
+  <!-- WORKSPACE SECTIONS (Background smoothly blurs as you scroll here) -->
+  <main class="workspace-wrap">
+    <!-- SECTION 01: PLANT PHOTO & SMART WATERING -->
+    <section id="diagnostico">
+      <div class="section-heading">
+        <span class="section-index">01 · Estudio de Diagnóstico</span>
+        <h2>Fotografía tu planta y decide el riego</h2>
+        <p>Sube o captura una foto para evaluar sus necesidades hídricas o activa un pulso de hidratación al instante.</p>
+      </div>
+
+      <div class="studio-card">
+        <div class="studio-topbar">
+          <span class="studio-hint">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="14" height="20" x="5" y="2" rx="2" ry="2"/>
+              <path d="M12 18h.01"/>
+            </svg>
+            ¿Estás en PC? Escanea para usar la cámara de tu teléfono
+          </span>
+          <button id="btnOpenQr" type="button" class="btn-ghost" onclick="abrirModalQR()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="5" height="5" x="3" y="3" rx="1"/>
+              <rect width="5" height="5" x="16" y="3" rx="1"/>
+              <rect width="5" height="5" x="3" y="16" rx="1"/>
+              <path d="M21 16h-3a2 2 0 0 0-2 2v3"/>
+              <path d="M21 21v.01"/>
+              <path d="M12 7v3a2 2 0 0 1-2 2H7"/>
+              <path d="M3 12h.01"/>
+              <path d="M12 3h.01"/>
+              <path d="M12 16v.01"/>
+              <path d="M16 12h1"/>
+              <path d="M21 12v.01"/>
+              <path d="M12 21v-1"/>
+            </svg>
+            Abrir con QR en Móvil
+          </button>
+        </div>
+
+        <!-- Hidden file inputs -->
+        <input type="file" id="cameraInput" class="hidden-input" accept="image/*" capture="environment" onchange="onFotoSeleccionada(this)" />
+        <input type="file" id="galleryInput" class="hidden-input" accept="image/*" onchange="onFotoSeleccionada(this)" />
+
+        <!-- Interactive Capture Dropzone -->
+        <div id="captureZone" class="capture-zone">
+          <div class="capture-empty">
+            <div class="capture-icon-ring">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                <circle cx="12" cy="13" r="3"/>
+              </svg>
+            </div>
+            <p class="capture-title">Toma una foto o arrastra una imagen aquí</p>
+            <p class="capture-sub">Identificaremos tu planta para recomendar el umbral exacto y decidir si regarla ahora.</p>
+            <div class="capture-buttons">
+              <button type="button" class="btn-primary" onclick="document.getElementById('cameraInput').click()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                  <circle cx="12" cy="13" r="3"/>
+                </svg>
+                Tomar Foto
+              </button>
+              <button type="button" class="btn-secondary" onclick="document.getElementById('galleryInput').click()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+                  <circle cx="9" cy="9" r="2"/>
+                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                </svg>
+                Subir de Galería
+              </button>
+            </div>
+          </div>
+
+          <div id="previewContainer" class="preview-container">
+            <div class="scan-line"></div>
+            <img id="previewImg" alt="Vista previa de la planta" />
+            <div class="preview-overlay-actions">
+              <button type="button" class="preview-chip" onclick="document.getElementById('cameraInput').click()">Cambiar</button>
+              <button type="button" class="preview-chip" onclick="limpiarFoto()">Quitar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Action Bar -->
+        <div class="hero-actions">
+          <button id="btnAnalizar" type="button" class="btn-primary" onclick="analizarPlantaIA()">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+              <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            Analizar y Decidir Riego
+          </button>
+          <button id="btnRegarRapido" type="button" class="btn-water" onclick="regarManual()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+            </svg>
+            Regar Ahora
+          </button>
+        </div>
+
+        <!-- Helpful Inline Notice when local server is offline -->
+        <div id="apiKeyNotice" class="inline-notice">
+          <div>El servidor local de IA no respondió. Asegúrate de ejecutar <code>server.py</code> o prueba con un diagnóstico simulado.</div>
+          <div class="inline-notice-actions">
+            <button type="button" class="btn-primary" style="min-height:36px; padding:6px 14px; font-size:0.82rem;" onclick="ejecutarDiagnosticoDemo()">Probar Diagnóstico Demo</button>
+          </div>
+        </div>
+
+        <!-- Diagnosis & Watering Decision Result -->
+        <div id="aiResult" class="diagnosis-panel" aria-live="polite">
+          <div class="diag-top">
+            <div>
+              <h3 id="iaNombre" class="diag-name">Planta detectada</h3>
+              <div id="iaCientifico" class="diag-sci"></div>
+            </div>
+            <div class="diag-pills">
+              <span class="metric-chip">Humedad ideal: <strong id="iaHumedad">--%</strong></span>
+              <span class="metric-chip">Pulso: <strong id="iaPulso">-- ms</strong></span>
+            </div>
+          </div>
+
+          <p id="iaConsejos" class="diag-advice"></p>
+
+          <div id="decisionBox" class="decision-box">
+            <div id="decisionTitle" class="decision-title">Decisión de riego</div>
+            <p id="decisionDesc" class="decision-desc"></p>
+          </div>
+
+          <div class="decision-actions">
+            <button id="btnDecisionRegar" type="button" class="btn-water" onclick="aplicarYRegar()">
+              💧 Regar Planta Ahora
+            </button>
+            <button type="button" class="btn-secondary" onclick="aplicarSugerenciaIA()">
+              Guardar Umbral en ESP32
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 02: COLLAPSIBLE PLANT HISTORY -->
+    <section id="historial" class="history-section">
+      <div class="section-heading" style="margin-bottom: 6px;">
+        <span class="section-index">02 · Bitácora Botánica</span>
+      </div>
+
+      <button id="historyToggleBtn" class="history-toggle-btn" type="button" aria-expanded="false" aria-controls="historyCollapse" onclick="toggleHistorial()">
+        <span class="history-toggle-left">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M12 7v5l4 2"/>
+          </svg>
+          <span>Consultar Registro Histórico de la Planta</span>
+          <span id="historyCount" class="count-badge">0</span>
+        </span>
+        <svg class="chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m6 9 6 6 6-6"/>
+        </svg>
+      </button>
+
+      <div id="historyCollapse" class="history-collapse">
+        <div class="history-collapse-inner">
+          <div class="history-card">
+            <div class="history-toolbar">
+              <span>Últimos eventos registrados en este dispositivo</span>
+              <div class="history-toolbar-btns">
+                <button type="button" class="btn-ghost" onclick="exportarCSV()">Exportar CSV</button>
+                <button type="button" class="btn-ghost" onclick="limpiarLogs()">Limpiar</button>
+              </div>
+            </div>
+            <div class="scroll-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fecha / Hora</th>
+                    <th>Planta</th>
+                    <th>Humedad</th>
+                    <th>Evento</th>
+                  </tr>
+                </thead>
+                <tbody id="logBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>FloraAI · Sistema de Riego Inteligente</span>
+    <div style="display:flex; gap:16px;">
+      <a href="#inicio">Volver arriba ↑</a>
+      <a href="javascript:void(0)" onclick="abrirSidebar()">Monitoreo</a>
+      <a href="javascript:void(0)" onclick="abrirAjustes()">Ajustes</a>
+    </div>
+  </footer>
+
+  <!-- Slide-out Real-Time Monitoring Sidebar -->
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="cerrarSidebar()"></div>
+  <aside id="monitorDrawer" class="sidebar-drawer" aria-hidden="true" aria-label="Monitoreo en tiempo real">
+    <div class="drawer-header">
+      <h3>Monitoreo en Tiempo Real</h3>
+      <button type="button" class="btn-icon" onclick="cerrarSidebar()" aria-label="Cerrar panel de monitoreo">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <div id="connStatus" class="conn-pill">
+      <span id="drawerStatusDot" class="status-dot"></span>
+      <span id="connStatusText">ESP32 desconectado</span>
+    </div>
+
+    <div class="gauge-card">
+      <div class="gauge-ring-wrap">
+        <svg class="gauge-svg" viewBox="0 0 140 140">
+          <defs>
+            <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="100%" stop-color="#34d399" />
+            </linearGradient>
+          </defs>
+          <circle class="gauge-track" cx="70" cy="70" r="60" />
+          <circle id="gaugeProgress" class="gauge-progress" cx="70" cy="70" r="60" />
+        </svg>
+        <div class="gauge-center">
+          <div id="humedadPct" class="gauge-value">--%</div>
+          <div class="gauge-label">Humedad sustrato</div>
+        </div>
+      </div>
+      <div class="adc-readout">Lectura ADC: <strong id="adcVal">---</strong></div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-tile">
+        <div class="stat-tile-label">Bomba</div>
+        <div id="bombaState" class="stat-tile-val">--</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-tile-label">Umbral</div>
+        <div id="umbralActual" class="stat-tile-val">--%</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-tile-label">Riegos</div>
+        <div id="totalRiegos" class="stat-tile-val">0</div>
+      </div>
+    </div>
+
+    <div class="drawer-section-title">Ajustes de Riego Automático</div>
+    <div class="form-grid">
+      <div>
+        <label class="field-label" for="inputUmbral">Umbral mínimo (%)</label>
+        <input id="inputUmbral" type="number" min="5" max="95" value="40" />
+      </div>
+      <div>
+        <label class="field-label" for="inputDuracion">Pulso bomba (ms)</label>
+        <input id="inputDuracion" type="number" min="500" max="10000" step="500" value="2000" />
+      </div>
+    </div>
+
+    <div class="drawer-actions">
+      <button type="button" class="btn-secondary" onclick="enviarConfig()">Actualizar ESP32</button>
+      <button type="button" class="btn-water" onclick="regarManual()">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+        </svg>
+        Activar Pulso de Riego
+      </button>
+    </div>
+
+    <div class="drawer-footer-link">
+      <span>¿Cambiar IP del ESP32?</span>
+      <button type="button" class="btn-ghost" onclick="cerrarSidebar(); abrirAjustes();">Configurar IP</button>
+    </div>
+  </aside>
+
+  <!-- Settings Modal (ESP32 IP only) -->
+  <div id="settingsModal" class="modal-backdrop" aria-hidden="true" onclick="if(event.target === this) cerrarAjustes()">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-header">
+        <h3 id="settingsTitle">Conexión ESP32</h3>
+        <button type="button" class="btn-icon" onclick="cerrarAjustes()" aria-label="Cerrar ajustes">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+      <p class="modal-note">Ingresa la dirección IP que muestra tu ESP32 en el Monitor Serial para vincularlo.</p>
+
+      <div class="field-stack">
+        <div>
+          <label class="field-label" for="espIp">IP del ESP32 (del Monitor Serial)</label>
+          <input id="espIp" type="text" placeholder="Ej. 192.168.1.50" autocomplete="off" />
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary" style="width:100%;" onclick="guardarAjustes()">Guardar y Conectar</button>
+    </div>
+  </div>
+
+  <!-- Watering Animation Overlay -->
+  <div id="waterOverlay" class="water-overlay" aria-live="assertive" aria-hidden="true">
+    <div id="rainLayer" class="rain-layer"></div>
+    <div class="water-stage">
+      <div class="water-visual">
+        <div class="ripple-ring"></div>
+        <div class="ripple-ring"></div>
+        <div class="ripple-ring"></div>
+        <div class="mini-drops">
+          <span class="mini-drop"></span>
+          <span class="mini-drop"></span>
+          <span class="mini-drop"></span>
+        </div>
+        <div class="sprout-core">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="rgba(56,189,248,0.22)"/>
+            <path d="M12 18v-5" stroke="#34d399"/>
+            <path d="M12 14c0-2.5 2-4 4-4 0 2.5-1.5 4-4 4Z" stroke="#34d399" fill="rgba(52,211,153,0.35)"/>
+            <path d="M12 15c0-2-1.8-3.5-3.5-3.5 0 2 1.3 3.5 3.5 3.5Z" stroke="#34d399" fill="rgba(52,211,153,0.25)"/>
+          </svg>
+        </div>
+      </div>
+      <h3 id="waterAnimTitle" class="water-title">Regando tu planta...</h3>
+      <p id="waterAnimSub" class="water-sub">Aplicando pulso de hidratación al sustrato</p>
+      <div class="water-progress-track">
+        <div id="waterProgressFill" class="water-progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- QR Mobile Access Modal -->
+  <div id="qrModal" class="modal-backdrop" aria-hidden="true" onclick="if(event.target === this) cerrarModalQR()">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+      <div class="modal-header">
+        <h3 id="qrModalTitle">Abrir en Dispositivo Móvil</h3>
+        <button type="button" class="btn-icon" onclick="cerrarModalQR()" aria-label="Cerrar código QR">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+      <p class="modal-note">Conecta tu celular a la misma red Wi-Fi y escanea el código con la cámara para fotografiar tu planta directamente.</p>
+
+      <div id="qrContainer" class="qr-box" aria-label="Código QR de acceso móvil"></div>
+
+      <div>
+        <label class="field-label" for="qrUrlInput">Enlace de red local (editable si cambia tu IP)</label>
+        <div class="qr-url-row">
+          <input id="qrUrlInput" type="text" autocomplete="off" oninput="actualizarCodigoQR(this.value)" />
+          <button type="button" class="btn-secondary" style="padding: 0 14px; min-height: 44px;" onclick="copiarEnlaceMovil()">Copiar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./qrcode.min.js"></script>
+  <script>
+    let pollTimer = null;
+    let toastTimer = null;
+    let wateringActive = false;
+    let selectedFile = null;
+    let previewObjectUrl = null;
+    let ultimaIA = null;
+    let lastHumedadPct = null;
+    let espConectado = false;
+    let plantaActual = localStorage.getItem('plantaActual') || 'Sin identificar';
+    let ultimoConteoRiegos = null;
+    let logs = JSON.parse(localStorage.getItem('macetaLogs') || '[]');
+
+    const GAUGE_CIRCUMFERENCE = 2 * Math.PI * 60;
+    let scrollTicking = false;
+
+    // Inicialización
+    document.getElementById('espIp').value = localStorage.getItem('espIp') || '';
+    renderLogs();
+    inicializarDragAndDrop();
+    actualizarEfectoScroll();
+
+    if (localStorage.getItem('espIp')) {
+      iniciarPollingESP32();
+    }
+
+    /* ===== PROGRESSIVE SCROLL BLUR & NAVBAR TRANSITION ===== */
+    function actualizarEfectoScroll() {
+      const scrollY = window.scrollY || window.pageYOffset;
+      const vh = Math.max(window.innerHeight, 500);
+      // Progreso suave de 0 (arriba en la portada) a 1 (al llegar a la zona de diagnóstico)
+      const progress = Math.min(1, Math.max(0, scrollY / (vh * 0.72)));
+
+      const blurPx = (progress * 13).toFixed(2);
+      const scaleVal = (1.02 + progress * 0.06).toFixed(3);
+
+      document.documentElement.style.setProperty('--scroll-blur', `${blurPx}px`);
+      document.documentElement.style.setProperty('--scroll-dim', progress.toFixed(3));
+      document.documentElement.style.setProperty('--scroll-scale', scaleVal);
+
+      document.getElementById('topbar').classList.toggle('scrolled', scrollY > 36);
+      scrollTicking = false;
+    }
+
+    window.addEventListener('scroll', () => {
+      if (!scrollTicking) {
+        window.requestAnimationFrame(actualizarEfectoScroll);
+        scrollTicking = true;
+      }
+    }, { passive: true });
+
+    window.addEventListener('resize', actualizarEfectoScroll, { passive: true });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        cerrarSidebar();
+        cerrarAjustes();
+        cerrarModalQR();
+      }
+    });
+
+    /* ===== MODAL QR ACCESO MÓVIL ===== */
+    async function obtenerUrlMovilActual() {
+      const host = window.location.hostname;
+      const port = window.location.port ? `:${window.location.port}` : '';
+      const path = window.location.pathname || '/Main.html';
+
+      if (!host || host === 'localhost' || host === '127.0.0.1') {
+        try {
+          const res = await fetch('/local-ip', { cache: 'no-store', signal: AbortSignal.timeout(1500) });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.ip && data.ip !== '127.0.0.1') {
+              return `http://${data.ip}${port}${path}`;
+            }
+          }
+        } catch (_) {}
+        return localStorage.getItem('mobileQrUrl') || `http://192.168.1.70${port}${path}`;
+      }
+      return window.location.href.split('#')[0];
+    }
+
+    async function abrirModalQR() {
+      const modal = document.getElementById('qrModal');
+      const input = document.getElementById('qrUrlInput');
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+
+      const url = await obtenerUrlMovilActual();
+      input.value = url;
+      actualizarCodigoQR(url, false);
+    }
+
+    function cerrarModalQR() {
+      const modal = document.getElementById('qrModal');
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    function actualizarCodigoQR(valor, guardar = true) {
+      const texto = (valor || '').trim() || window.location.href;
+      if (guardar) localStorage.setItem('mobileQrUrl', texto);
+      const box = document.getElementById('qrContainer');
+      if (typeof qrcode === 'function') {
+        const qr = qrcode(0, 'M');
+        qr.addData(texto);
+        qr.make();
+        box.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
+      } else {
+        box.innerHTML = '<span style="color:#0f172a;font-size:0.8rem;text-align:center;">No se pudo cargar el generador QR</span>';
+      }
+    }
+
+    async function copiarEnlaceMovil() {
+      const val = document.getElementById('qrUrlInput').value.trim();
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        mostrarToast('Enlace copiado al portapapeles.');
+      } catch (_) {
+        document.getElementById('qrUrlInput').select();
+        document.execCommand('copy');
+        mostrarToast('Enlace copiado.');
+      }
+    }
+
+    /* ===== TOAST ===== */
+    function mostrarToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+
+    /* ===== SIDEBAR MONITOREO ===== */
+    function abrirSidebar() {
+      document.getElementById('drawerBackdrop').classList.add('open');
+      const drawer = document.getElementById('monitorDrawer');
+      drawer.classList.add('open');
+      drawer.setAttribute('aria-hidden', 'false');
+      if (localStorage.getItem('espIp')) {
+        consultarESP32();
+      }
+    }
+
+    function cerrarSidebar() {
+      document.getElementById('drawerBackdrop').classList.remove('open');
+      const drawer = document.getElementById('monitorDrawer');
+      drawer.classList.remove('open');
+      drawer.setAttribute('aria-hidden', 'true');
+    }
+
+    /* ===== MODAL AJUSTES ===== */
+    function abrirAjustes() {
+      const modal = document.getElementById('settingsModal');
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+
+    function cerrarAjustes() {
+      const modal = document.getElementById('settingsModal');
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    function guardarAjustes() {
+      const ip = document.getElementById('espIp').value.trim().replace(/^https?:\/\//, '');
+      localStorage.setItem('espIp', ip);
+      cerrarAjustes();
+
+      if (ip) {
+        iniciarPollingESP32();
+        mostrarToast('IP guardada. Conectando al ESP32...');
+      } else {
+        if (pollTimer) clearInterval(pollTimer);
+        actualizarEstadoConexion(false, 'ESP32 desconectado');
+        mostrarToast('IP del ESP32 borrada.');
+      }
+    }
+
+    /* ===== CONEXIÓN ESP32 ===== */
+    function iniciarPollingESP32() {
+      if (pollTimer) clearInterval(pollTimer);
+      consultarESP32();
+      pollTimer = setInterval(consultarESP32, 3000);
+    }
+
+    function actualizarEstadoConexion(ok, texto) {
+      espConectado = ok;
+      const topDot = document.getElementById('topStatusDot');
+      const drawerDot = document.getElementById('drawerStatusDot');
+      const pill = document.getElementById('connStatus');
+      const label = document.getElementById('connStatusText');
+
+      topDot.className = `status-dot ${ok ? 'online' : ''}`;
+      drawerDot.className = `status-dot ${ok ? 'online' : ''}`;
+      pill.className = `conn-pill ${ok ? 'ok' : ''}`;
+      label.textContent = texto;
+    }
+
+    function actualizarGauge(pct) {
+      const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+      const offset = GAUGE_CIRCUMFERENCE * (1 - clamped / 100);
+      document.getElementById('gaugeProgress').style.strokeDashoffset = offset;
+      document.getElementById('humedadPct').textContent = `${clamped}%`;
+    }
+
+    async function consultarESP32() {
+      const ip = localStorage.getItem('espIp');
+      if (!ip) return;
+      try {
+        const res = await fetch(`http://${ip}/status`, { signal: AbortSignal.timeout(2000) });
+        const data = await res.json();
+        actualizarEstadoConexion(true, `Conectado (${ip})`);
+
+        lastHumedadPct = Number(data.humedad_pct);
+        actualizarGauge(lastHumedadPct);
+        document.getElementById('adcVal').textContent = data.adc;
+        document.getElementById('bombaState').textContent = data.bomba_activa ? 'Regando' : 'En reposo';
+        document.getElementById('umbralActual').textContent = `${data.umbral_pct}%`;
+        document.getElementById('totalRiegos').textContent = data.total_riegos;
+
+        if (ultimoConteoRiegos !== null && data.total_riegos > ultimoConteoRiegos) {
+          agregarLog(`${data.humedad_pct}%`, 'Riego ejecutado por ESP32');
+        }
+        ultimoConteoRiegos = data.total_riegos;
+
+        if (ultimaIA) actualizarBannerDecision();
+      } catch (e) {
+        actualizarEstadoConexion(false, 'Sin respuesta del ESP32');
+      }
+    }
+
+    async function enviarConfig() {
+      const ip = localStorage.getItem('espIp');
+      const umbral = document.getElementById('inputUmbral').value;
+      const duracion = document.getElementById('inputDuracion').value;
+      if (!ip) {
+        mostrarToast('Configura la IP del ESP32 en Ajustes para enviar parámetros.');
+        abrirAjustes();
+        return false;
+      }
+      try {
+        await fetch(`http://${ip}/config?umbral=${umbral}&duracion=${duracion}&auto=1`, {
+          signal: AbortSignal.timeout(2500)
+        });
+        agregarLog(lastHumedadPct !== null ? `${lastHumedadPct}%` : '--%', `Configuración: Umbral ${umbral}%, Pulso ${duracion}ms`);
+        consultarESP32();
+        mostrarToast(`Configuración enviada: ${umbral}% / ${duracion}ms`);
+        return true;
+      } catch (e) {
+        mostrarToast('No se pudo conectar con el ESP32.');
+        return false;
+      }
+    }
+
+    /* ===== ANIMACIÓN DE RIEGO ===== */
+    function poblarGotas() {
+      const rainLayer = document.getElementById('rainLayer');
+      rainLayer.innerHTML = '';
+      const totalDrops = window.innerWidth < 640 ? 28 : 46;
+      for (let i = 0; i < totalDrops; i++) {
+        const d = document.createElement('span');
+        d.className = 'drop';
+        d.style.left = `${Math.random() * 100}%`;
+        d.style.animationDuration = `${0.65 + Math.random() * 0.75}s`;
+        d.style.animationDelay = `${Math.random() * 1.1}s`;
+        d.style.opacity = `${0.4 + Math.random() * 0.6}`;
+        d.style.height = `${16 + Math.random() * 18}px`;
+        rainLayer.appendChild(d);
+      }
+    }
+
+    function reproducirAnimacionRiego(duracionMs, modoReal) {
+      return new Promise((resolve) => {
+        if (wateringActive) return resolve();
+        wateringActive = true;
+
+        const duracionVisual = Math.max(3400, Math.min(Number(duracionMs) || 3500, 5200));
+        const overlay = document.getElementById('waterOverlay');
+        const title = document.getElementById('waterAnimTitle');
+        const sub = document.getElementById('waterAnimSub');
+        const fill = document.getElementById('waterProgressFill');
+
+        poblarGotas();
+        title.textContent = 'Regando tu planta...';
+        sub.textContent = modoReal
+          ? `Pulso activo en el ESP32 (${duracionMs} ms)`
+          : 'Hidratando el sustrato (modo visual local)';
+
+        fill.style.transition = 'none';
+        fill.style.width = '0%';
+        overlay.classList.add('active');
+        overlay.setAttribute('aria-hidden', 'false');
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            fill.style.transition = `width ${duracionVisual}ms linear`;
+            fill.style.width = '100%';
+          });
+        });
+
+        setTimeout(() => {
+          title.textContent = '¡Riego completado!';
+          sub.textContent = 'Tu planta recibió su dosis de agua.';
+        }, duracionVisual - 650);
+
+        setTimeout(() => {
+          overlay.classList.remove('active');
+          overlay.setAttribute('aria-hidden', 'true');
+          wateringActive = false;
+          resolve();
+        }, duracionVisual + 350);
+      });
+    }
+
+    async function regarManual() {
+      const ip = localStorage.getItem('espIp');
+      const duracion = Number(document.getElementById('inputDuracion').value) || 2000;
+      let enviadoESP32 = false;
+
+      if (ip) {
+        try {
+          await fetch(`http://${ip}/regar`, { signal: AbortSignal.timeout(2200) });
+          enviadoESP32 = true;
+        } catch (e) {
+          enviadoESP32 = false;
+        }
+      }
+
+      cerrarSidebar();
+      await reproducirAnimacionRiego(duracion, enviadoESP32);
+
+      const humedadTxt = lastHumedadPct !== null ? `${lastHumedadPct}%` : '--%';
+      if (enviadoESP32) {
+        agregarLog(humedadTxt, 'Riego activado en ESP32');
+        consultarESP32();
+        mostrarToast('Pulso de riego enviado al ESP32.');
+      } else {
+        agregarLog(humedadTxt, 'Riego activado (sin ESP32 conectado)');
+        mostrarToast(ip ? 'ESP32 sin respuesta (animación local completada).' : 'Riego completado. Conecta tu ESP32 en Ajustes para riego físico.');
+      }
+    }
+
+    /* ===== CAPTURA Y PREVISUALIZACIÓN DE FOTO ===== */
+    function inicializarDragAndDrop() {
+      const zone = document.getElementById('captureZone');
+      ['dragenter', 'dragover'].forEach((evt) => {
+        zone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          zone.classList.add('dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        zone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          zone.classList.remove('dragover');
+        });
+      });
+      zone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) {
+          cargarArchivoFoto(file);
+        }
+      });
+    }
+
+    function onFotoSeleccionada(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      cargarArchivoFoto(file);
+      input.value = '';
+    }
+
+    function cargarArchivoFoto(file) {
+      selectedFile = file;
+      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = URL.createObjectURL(file);
+
+      const img = document.getElementById('previewImg');
+      img.src = previewObjectUrl;
+      document.getElementById('captureZone').classList.add('has-image');
+      document.getElementById('aiResult').classList.remove('show');
+      document.getElementById('apiKeyNotice').classList.remove('show');
+    }
+
+    function limpiarFoto() {
+      selectedFile = null;
+      if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
+      }
+      document.getElementById('previewImg').removeAttribute('src');
+      document.getElementById('captureZone').classList.remove('has-image');
+      document.getElementById('aiResult').classList.remove('show');
+      document.getElementById('apiKeyNotice').classList.remove('show');
+    }
+
+    function comprimirImagenABase64(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const max = 512;
+          let w = img.width, h = img.height;
+          if (w > h && w > max) { h *= max / w; w = max; }
+          else if (h > max) { w *= max / h; h = max; }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
+        };
+        img.onerror = (err) => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+
+    /* ===== ANÁLISIS IA Y DECISIÓN DE RIEGO ===== */
+    async function analizarPlantaIA() {
+      if (!selectedFile) {
+        mostrarToast('Primero toma o sube una foto de tu planta.');
+        return;
+      }
+
+      document.getElementById('apiKeyNotice').classList.remove('show');
+      const btn = document.getElementById('btnAnalizar');
+      const preview = document.getElementById('previewContainer');
+      btn.disabled = true;
+      btn.textContent = 'Analizando planta...';
+      preview.classList.add('scanning');
+
+      try {
+        const base64Img = await comprimirImagenABase64(selectedFile);
+        const srvRes = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image_base64: base64Img })
+        });
+        const srvData = await srvRes.json();
+        if (srvRes.ok && srvData.result) {
+          mostrarResultadoIA(srvData.result, false);
+          return;
+        }
+        if (srvData.error === 'MISSING_KEY') {
+          document.getElementById('apiKeyNotice').classList.add('show');
+          return;
+        }
+        throw new Error(srvData.error || 'Error al procesar imagen');
+      } catch (err) {
+        if (err.message && (err.message.includes('Failed to fetch') || err.message.includes('NetworkError'))) {
+          document.getElementById('apiKeyNotice').classList.add('show');
+        } else {
+          mostrarToast('Error al analizar con IA: ' + err.message);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg> Analizar y Decidir Riego`;
+        preview.classList.remove('scanning');
+      }
+    }
+
+    function ejecutarDiagnosticoDemo() {
+      document.getElementById('apiKeyNotice').classList.remove('show');
+      const preview = document.getElementById('previewContainer');
+      const btn = document.getElementById('btnAnalizar');
+      btn.disabled = true;
+      btn.textContent = 'Analizando planta...';
+      preview.classList.add('scanning');
+
+      setTimeout(() => {
+        preview.classList.remove('scanning');
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg> Analizar y Decidir Riego`;
+
+        mostrarResultadoIA({
+          nombre_comun: 'Lengua de Suegra',
+          nombre_cientifico: 'Dracaena trifasciata (Sansevieria)',
+          humedad_minima_pct: 22,
+          duracion_pulso_ms: 1500,
+          consejos: 'Tolera luz brillante indirecta o semisombra. Deja secar completamente el sustrato entre riegos para proteger sus raíces.'
+        }, true);
+      }, 1100);
+    }
+
+    function mostrarResultadoIA(resultado, esDemo) {
+      ultimaIA = resultado;
+      plantaActual = ultimaIA.nombre_comun;
+      localStorage.setItem('plantaActual', plantaActual);
+
+      document.getElementById('inputUmbral').value = ultimaIA.humedad_minima_pct;
+      document.getElementById('inputDuracion').value = ultimaIA.duracion_pulso_ms;
+
+      document.getElementById('iaNombre').textContent = ultimaIA.nombre_comun;
+      document.getElementById('iaCientifico').textContent = ultimaIA.nombre_cientifico;
+      document.getElementById('iaConsejos').textContent = ultimaIA.consejos;
+      document.getElementById('iaHumedad').textContent = `${ultimaIA.humedad_minima_pct}%`;
+      document.getElementById('iaPulso').textContent = `${ultimaIA.duracion_pulso_ms} ms`;
+
+      actualizarBannerDecision();
+      document.getElementById('aiResult').classList.add('show');
+
+      const humedadTxt = lastHumedadPct !== null ? `${lastHumedadPct}%` : '--%';
+      agregarLog(humedadTxt, `${esDemo ? 'Demo detectó' : 'IA detectó'}: ${ultimaIA.nombre_comun}`);
+    }
+
+    function actualizarBannerDecision() {
+      if (!ultimaIA) return;
+      const box = document.getElementById('decisionBox');
+      const title = document.getElementById('decisionTitle');
+      const desc = document.getElementById('decisionDesc');
+      const btnRegar = document.getElementById('btnDecisionRegar');
+
+      if (espConectado && lastHumedadPct !== null) {
+        if (lastHumedadPct < ultimaIA.humedad_minima_pct) {
+          box.classList.remove('ok');
+          title.textContent = 'Recomendación: Regar la planta ahora';
+          desc.textContent = `La humedad actual (${lastHumedadPct}%) está por debajo del mínimo ideal (${ultimaIA.humedad_minima_pct}%). Pulso sugerido: ${ultimaIA.duracion_pulso_ms} ms.`;
+          btnRegar.innerHTML = '💧 Regar Planta Ahora';
+        } else {
+          box.classList.add('ok');
+          title.textContent = 'Humedad óptima · No requiere riego inmediato';
+          desc.textContent = `El sustrato está en ${lastHumedadPct}% (mínimo recomendado: ${ultimaIA.humedad_minima_pct}%). Puedes guardar el umbral o regar manualmente si lo deseas.`;
+          btnRegar.innerHTML = '💧 Regar de Todos Modos';
+        }
+      } else {
+        box.classList.remove('ok');
+        title.textContent = 'Diagnóstico listo · ¿Deseas regar la planta?';
+        desc.textContent = `Umbral ideal calculado: ${ultimaIA.humedad_minima_pct}% con pulso de ${ultimaIA.duracion_pulso_ms} ms. Presiona para iniciar el riego.`;
+        btnRegar.innerHTML = '💧 Regar Planta Ahora';
+      }
+    }
+
+    async function aplicarSugerenciaIA() {
+      if (!ultimaIA) return;
+      document.getElementById('inputUmbral').value = ultimaIA.humedad_minima_pct;
+      document.getElementById('inputDuracion').value = ultimaIA.duracion_pulso_ms;
+      await enviarConfig();
+    }
+
+    async function aplicarYRegar() {
+      if (ultimaIA) {
+        document.getElementById('inputUmbral').value = ultimaIA.humedad_minima_pct;
+        document.getElementById('inputDuracion').value = ultimaIA.duracion_pulso_ms;
+        const ip = localStorage.getItem('espIp');
+        if (ip) {
+          try {
+            await fetch(`http://${ip}/config?umbral=${ultimaIA.humedad_minima_pct}&duracion=${ultimaIA.duracion_pulso_ms}&auto=1`, {
+              signal: AbortSignal.timeout(1800)
+            });
+          } catch (_) {}
+        }
+      }
+      await regarManual();
+    }
+
+    /* ===== HISTORIAL DESPLEGABLE ===== */
+    function toggleHistorial() {
+      const btn = document.getElementById('historyToggleBtn');
+      const panel = document.getElementById('historyCollapse');
+      const expanded = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!expanded));
+      panel.classList.toggle('open', !expanded);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function agregarLog(humedad, evento) {
+      logs.unshift({
+        fecha: new Date().toLocaleString('es-MX'),
+        planta: plantaActual,
+        humedad,
+        evento
+      });
+      if (logs.length > 50) logs.pop();
+      localStorage.setItem('macetaLogs', JSON.stringify(logs));
+      renderLogs();
+    }
+
+    function renderLogs() {
+      document.getElementById('historyCount').textContent = logs.length;
+      const body = document.getElementById('logBody');
+
+      if (!logs.length) {
+        body.innerHTML = `<tr><td colspan="4" class="empty-history">Aún no hay registros. Toma una foto o activa un riego para comenzar.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = logs.map((l) => `
+        <tr>
+          <td data-label="Fecha">${escapeHtml(l.fecha)}</td>
+          <td data-label="Planta">${escapeHtml(l.planta)}</td>
+          <td data-label="Humedad">${escapeHtml(l.humedad)}</td>
+          <td data-label="Evento">${escapeHtml(l.evento)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function limpiarLogs() {
+      logs = [];
+      localStorage.removeItem('macetaLogs');
+      renderLogs();
+      mostrarToast('Historial limpiado.');
+    }
+
+    function exportarCSV() {
+      if (!logs.length) {
+        mostrarToast('No hay registros para exportar.');
+        return;
+      }
+      const csv = 'Fecha,Planta,Humedad,Evento\n' +
+        logs.map((l) => `"${l.fecha}","${l.planta}","${l.humedad}","${l.evento}"`).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'registro_maceta.csv';
+      a.click();
+    }
+  </script>
+</body>
+</html>

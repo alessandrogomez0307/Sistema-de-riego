@@ -1,0 +1,151 @@
+#include <WiFi.h>
+#include <WebServer.h>
+
+// --- CONFIGURACIÓN WI-FI (Debe ser red 2.4 GHz, el ESP32 no soporta 5 GHz) ---
+const char* SSID = "Totalplay5C_2.4Gnormal";
+const char* PASSWORD = "CONTRASENA_DE_TU_WIFI";
+
+// --- PINES ---
+const int PIN_SENSOR = 34; // Sensor capacitivo (AOUT)
+const int PIN_DRIVER = 23; // ULN2003 (IN1 + IN2)
+
+// --- CALIBRACIÓN DEL SENSOR (Ajusta si tu sensor da otros valores) ---
+const int ADC_SECO   = 3000; // Valor al aire (0% humedad)
+const int ADC_MOJADO = 1400; // Valor en agua (100% humedad)
+
+// --- PARÁMETROS DINÁMICOS (Los modifica la App / OpenAI) ---
+int umbralHumedadMin = 40;         // Riega si la humedad baja de 40%
+unsigned long duracionPulso = 2000; // 2 segundos de riego
+unsigned long tiempoEspera  = 8000; // 8 segundos de absorción entre pulsos
+bool modoAuto = true;
+
+// --- VARIABLES DE ESTADO (No bloqueantes con millis) ---
+bool bombaActiva = false;
+unsigned long inicioRiego = 0;
+unsigned long finUltimoRiego = 0;
+int totalRiegos = 0;
+
+WebServer server(80);
+
+// Permite que el archivo index.html local haga peticiones sin bloqueo CORS
+void enviarCORS() {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
+  server.sendHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  server.sendHeader("Access-Control-Allow-Headers", "Content-Type");
+}
+
+int leerHumedadPct(int &adcRaw) {
+  adcRaw = analogRead(PIN_SENSOR);
+  int pct = map(adcRaw, ADC_SECO, ADC_MOJADO, 0, 100);
+  return constrain(pct, 0, 100);
+}
+
+void iniciarPulsoRiego() {
+  if (!bombaActiva) {
+    bombaActiva = true;
+    inicioRiego = millis();
+    digitalWrite(PIN_DRIVER, HIGH);
+    totalRiegos++;
+    Serial.println("[BOMBA] Encendida.");
+  }
+}
+
+void handleStatus() {
+  enviarCORS();
+  int adc = 0;
+  int pct = leerHumedadPct(adc);
+
+  String json = "{";
+  json += "\"adc\":" + String(adc) + ",";
+  json += "\"humedad_pct\":" + String(pct) + ",";
+  json += "\"bomba_activa\":" + String(bombaActiva ? "true" : "false") + ",";
+  json += "\"umbral_pct\":" + String(umbralHumedadMin) + ",";
+  json += "\"duracion_ms\":" + String(duracionPulso) + ",";
+  json += "\"modo_auto\":" + String(modoAuto ? "true" : "false") + ",";
+  json += "\"total_riegos\":" + String(totalRiegos);
+  json += "}";
+  server.send(200, "application/json", json);
+}
+
+void handleConfig() {
+  enviarCORS();
+  if (server.hasArg("umbral")) {
+    umbralHumedadMin = constrain(server.arg("umbral").toInt(), 5, 95);
+  }
+  if (server.hasArg("duracion")) {
+    duracionPulso = constrain(server.arg("duracion").toInt(), 500, 10000);
+  }
+  if (server.hasArg("auto")) {
+    modoAuto = (server.arg("auto").toInt() == 1);
+  }
+  Serial.printf("[CONFIG] Nuevo Umbral: %d%% | Pulso: %lums | Auto: %d\n",
+                umbralHumedadMin, duracionPulso, modoAuto);
+  server.send(200, "application/json", "{\"ok\":true}");
+}
+
+void handleRegar() {
+  enviarCORS();
+  iniciarPulsoRiego();
+  server.send(200, "application/json", "{\"ok\":true,\"msg\":\"Pulso iniciado\"}");
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(PIN_DRIVER, OUTPUT);
+  digitalWrite(PIN_DRIVER, LOW);
+  analogReadResolution(12);
+
+  WiFi.mode(WIFI_STA);
+  WiFi.disconnect(true);
+  delay(200);
+  WiFi.begin(SSID, PASSWORD);
+
+  Serial.printf("\nConectando a Wi-Fi: %s", SSID);
+  int intentos = 0;
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+    intentos++;
+    if (intentos % 20 == 0) {
+      wl_status_t st = WiFi.status();
+      if (st == WL_NO_SSID_AVAIL) {
+        Serial.println("\n[AVISO] No se encuentra la red. Verifica el nombre exacto y que sea 2.4 GHz.");
+      } else if (st == WL_CONNECT_FAILED || st == WL_DISCONNECTED) {
+        Serial.println("\n[AVISO] Sin conexion aun (revisa la contrasena Wi-Fi). Reintentando...");
+      }
+      WiFi.disconnect();
+      delay(200);
+      WiFi.begin(SSID, PASSWORD);
+    }
+  }
+  Serial.println("\nConectado! Copia esta IP en tu interfaz web:");
+  Serial.println(WiFi.localIP());
+
+  server.on("/status", HTTP_GET, handleStatus);
+  server.on("/config", HTTP_GET, handleConfig);
+  server.on("/regar", HTTP_GET, handleRegar);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+  unsigned long ahora = millis();
+
+  // 1. Apagar bomba cuando termine el pulso
+  if (bombaActiva && (ahora - inicioRiego >= duracionPulso)) {
+    bombaActiva = false;
+    finUltimoRiego = ahora;
+    digitalWrite(PIN_DRIVER, LOW);
+    Serial.println("[BOMBA] Apagada (fin de pulso).");
+  }
+
+  // 2. Lógica de riego automático (respetando el tiempo de absorción)
+  if (modoAuto && !bombaActiva && (ahora - finUltimoRiego >= tiempoEspera)) {
+    int adc = 0;
+    int pct = leerHumedadPct(adc);
+    if (pct < umbralHumedadMin) {
+      Serial.printf("[AUTO] Humedad %d%% < %d%%. Regando...\n", pct, umbralHumedadMin);
+      iniciarPulsoRiego();
+    }
+  }
+}
